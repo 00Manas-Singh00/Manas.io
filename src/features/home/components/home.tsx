@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { fontDisplay } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 
+import { startFoil } from "../lib/foil";
 import type { LatestCommit } from "../lib/github";
 import { gsap, ScrollTrigger, useGSAP } from "../lib/gsap";
 import { startInkField } from "../lib/ink";
@@ -74,6 +75,8 @@ export function Home({
   useEffect(() => setOrbMode(prefersLiteOrb() ? "lite" : "webgl"), []);
   // The orb punches through the large type (see lib/ink.ts).
   useEffect(() => startInkField(), []);
+  // Phones: tilt lights the foil name and the debossed headline (see lib/foil.ts).
+  useEffect(() => startFoil(), []);
 
   // Opt-in sound for every link and button: a paper flick on hover, a click on press.
   useEffect(() => {

@@ -9,6 +9,9 @@ export const fontSans = FontSans({
   display: "swap",
   subsets: ["latin"],
   variable: "--font-sans",
+  // The home page and case studies set type in Barlow, so this face is only needed
+  // elsewhere (the 404 page). It still loads when used; it just isn't preloaded.
+  preload: false,
 });
 
 export const fontMono = FontMono({
@@ -16,6 +19,8 @@ export const fontMono = FontMono({
   display: "swap",
   subsets: ["latin"],
   variable: "--font-mono",
+  // Only the "ship it" easter egg uses the mono; load it on demand, not up front.
+  preload: false,
 });
 
 export const fontDisplay = Barlow({

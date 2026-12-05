@@ -11,6 +11,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 
 import { PROFILE, SOCIALS } from "../data";
+import { requestTilt, tiltNeedsPermission } from "../lib/foil";
 import { gsap, ScrollTrigger, SplitText, useGSAP } from "../lib/gsap";
 import { decodeEmail, scrollToId } from "../lib/lenis";
 import { moveOrb } from "../lib/orb";
@@ -226,9 +227,11 @@ export function Contact() {
             </div>
           </div>
 
+          <TiltButton />
           <p
             aria-hidden
             data-ink
+            data-foil
             className="contact-name mt-6 text-center text-[clamp(3.5rem,15.2vw,17rem)] leading-[0.78] font-light whitespace-nowrap uppercase"
           >
             Manas Singh
@@ -242,5 +245,32 @@ export function Contact() {
         </div>
       </div>
     </footer>
+  );
+}
+
+/**
+ * iPhones only send tilt after a tap. On a phone that needs one, a small button over
+ * the foil name asks; until then the foil follows the scroll (lib/foil.ts).
+ */
+function TiltButton() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    setShow(
+      tiltNeedsPermission() &&
+        window.matchMedia("(pointer: coarse)").matches &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    );
+  }, []);
+  if (!show) return null;
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        if (await requestTilt()) setShow(false);
+      }}
+      className="mx-auto mt-8 block cursor-pointer rounded-full border border-ink px-4 py-1 text-xs uppercase"
+    >
+      Tilt your phone to catch the foil
+    </button>
   );
 }

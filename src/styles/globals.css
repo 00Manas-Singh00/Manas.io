@@ -638,3 +638,263 @@ html.lenis, html.lenis body { height: auto; }
   .pr-stack { opacity: 0.7; font-size: 7.6pt; }
   .pr-skill { margin-bottom: 2pt; }
 }
+
+/*
+  Case study as a folded zine (components/zine.tsx). Only desktops with a fine pointer
+  and motion allowed get it; everyone else, and "read as a page", keeps the article.
+  A leaf turns on --a: 0 lying on the right, 1 turned onto the left.
+*/
+@property --a {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.cs-zine,
+.cs-zine-only {
+  display: none;
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .cs-root:not([data-plain]) .cs-zine {
+    display: flex;
+    height: calc(100svh - 5.5rem);
+    padding-top: 1.25rem;
+  }
+  .cs-root:not([data-plain]) .cs-article {
+    display: none;
+  }
+  .cs-zine-only {
+    display: inline-block;
+  }
+}
+.zine-stage {
+  perspective: 2600px;
+  touch-action: none;
+  user-select: none;
+  /* A page fits the height, two fit the width, and a page is 5:7. */
+  --ph: min(calc(100svh - 11rem), 880px, calc((100vw - 6rem) / 2 / 0.72));
+  --pw: calc(var(--ph) * 0.72);
+}
+.zine-book {
+  position: relative;
+  width: calc(var(--pw) * 2);
+  height: var(--ph);
+  transform-style: preserve-3d;
+  transform: translateX(calc(var(--shift, 0) * var(--pw))) scale(var(--zs, 1));
+  transition: transform 0.9s cubic-bezier(0.45, 0.05, 0.2, 1);
+}
+.zine-leaf {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--pw);
+  height: 100%;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  /* --z lifts each leaf a hair off the one under it, so the stack holds in browsers
+     that ignore z-index in 3D (Safari, Firefox). Translated before the turn, it stays
+     toward the viewer on both sides of the spine. */
+  transform: translateZ(calc(var(--z, 0) * 0.5px)) rotateY(calc(var(--a) * -180deg));
+  transition: --a 0.9s cubic-bezier(0.45, 0.05, 0.2, 1);
+  cursor: grab;
+}
+.zine-leaf:active {
+  cursor: grabbing;
+}
+.zine-leaf.peek {
+  animation: zine-peek 1.2s cubic-bezier(0.45, 0.05, 0.2, 1);
+}
+@keyframes zine-peek {
+  50% {
+    --a: 0.09;
+  }
+}
+.zine-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--paper);
+  border: 1px solid color-mix(in oklab, var(--ink) 28%, transparent);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow: 0 18px 36px -24px rgb(0 0 0 / 0.45);
+}
+.zine-face.back {
+  transform: rotateY(180deg);
+}
+/* Each side shows only while it faces the reader: it switches off as the page passes
+   upright (--a = 0.5). backface-visibility alone isn't enough in Safari, where a canvas
+   or scroller inside a turned page shows through its back. */
+.zine-face.front {
+  opacity: clamp(0, calc((0.5 - var(--a)) * 400), 1);
+}
+.zine-face.back {
+  opacity: clamp(0, calc((var(--a) - 0.5) * 400), 1);
+}
+/* The gutter: paper darkens a little toward the spine. */
+.zine-face::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    to right,
+    color-mix(in oklab, var(--ink) 13%, transparent),
+    transparent 9%
+  );
+}
+.zine-face.back::before {
+  background: linear-gradient(
+    to left,
+    color-mix(in oklab, var(--ink) 13%, transparent),
+    transparent 9%
+  );
+}
+/* Shade on a turning page, darkest when it stands upright (--a = 0.5). */
+.zine-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(to left, rgb(0 0 0 / 0.32), transparent 75%);
+  opacity: calc(var(--a) * (1 - var(--a)) * 3.2);
+}
+.zine-face.back .zine-shade {
+  background: linear-gradient(to right, rgb(0 0 0 / 0.32), transparent 75%);
+}
+/* The fold-out: hinged on the right page's outer edge, folded back over that page. */
+.zine-flap {
+  position: absolute;
+  top: 0;
+  left: calc(var(--pw) * 2);
+  width: var(--pw);
+  height: 100%;
+  z-index: 100;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  --a: 1;
+  /* Above every leaf, in real depth too (see .zine-leaf). */
+  transform: translateZ(12px) rotateY(calc(var(--a) * -180deg));
+  transition:
+    --a 1.1s cubic-bezier(0.45, 0.05, 0.2, 1),
+    visibility 0.3s;
+  visibility: hidden;
+}
+/* Hide the faces, never fade the hinge: opacity below 1 on a preserve-3d element
+   flattens it, and the flap would show its inside mirrored. */
+.zine-flap:not(.shown) > .zine-face {
+  opacity: 0;
+}
+.zine-flap.shown {
+  visibility: visible;
+}
+.zine-flap.open {
+  --a: 0;
+}
+
+/*
+  Registration drift (components/misregister.tsx): a second plate in riso pink sits
+  exactly under the ink and slips out of register on hover, with a little overshoot.
+*/
+.reg {
+  position: relative;
+  display: inline-block;
+  /* Its own stacking context, so the plate (z-index -1) stays above the paper. */
+  isolation: isolate;
+}
+.reg::after {
+  content: attr(data-reg) / "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  color: #ff48b0;
+  -webkit-text-fill-color: #ff48b0;
+  white-space: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(0, 0);
+  transition:
+    transform 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.45s;
+}
+.group:hover .reg::after,
+.group:focus-visible .reg::after,
+.reg-self:hover::after {
+  opacity: 0.9;
+  transform: translate(0.045em, -0.032em);
+  transition:
+    transform 0.6s cubic-bezier(0.34, 2.1, 0.5, 1),
+    opacity 0.15s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reg::after {
+    transition: opacity 0.2s;
+  }
+}
+
+/* The 404 misprint (components/not-found.tsx): the desk under it, and the crumple. */
+.crumple-desk {
+  background: color-mix(in oklab, var(--paper) 93%, var(--ink));
+}
+.crumple-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  perspective: 1100px;
+}
+.crumple-tile {
+  position: absolute;
+  overflow: hidden;
+  transform-origin: center;
+  will-change: transform;
+}
+.crumple-shade {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+}
+.crumple-ball {
+  will-change: transform;
+}
+
+/*
+  Phones (lib/foil.ts): tilt moves a light. [data-foil] type is foil-stamped, a bright
+  band at --fx in each letter's own px; [data-deboss] type is pressed into the paper,
+  shadow and highlight on opposite edges of the light (--lx/--ly, -1..1).
+*/
+html.foil {
+  --foil-hi: color-mix(in oklab, var(--ink) 30%, #fff);
+  --foil-peak: #fbfcff;
+  --deboss-dark: rgb(0 0 0 / 0.13);
+  --deboss-light: rgb(255 255 255 / 0.9);
+}
+html.foil.dark {
+  --foil-hi: color-mix(in oklab, var(--ink) 45%, #fff);
+  --deboss-dark: rgb(0 0 0 / 0.6);
+  --deboss-light: rgb(255 255 255 / 0.12);
+}
+html.foil [data-foil] .ink-leaf,
+html.foil [data-foil].ink-leaf {
+  --ink-base: linear-gradient(
+    100deg,
+    var(--ink) calc(var(--fx, -999px) - 1.6em),
+    var(--foil-hi) calc(var(--fx, -999px) - 0.45em),
+    var(--foil-peak) var(--fx, -999px),
+    var(--foil-hi) calc(var(--fx, -999px) + 0.3em),
+    var(--ink) calc(var(--fx, -999px) + 1.1em),
+    color-mix(in oklab, var(--ink) 75%, #fff) calc(var(--fx, -999px) + 1.7em),
+    var(--ink) calc(var(--fx, -999px) + 2.4em)
+  );
+}
+html.foil:not(.riso) [data-deboss] {
+  filter: drop-shadow(
+      calc(var(--lx, 0) * -1px) calc(var(--ly, 0) * -1px) 0
+        var(--deboss-dark)
+    )
+    drop-shadow(
+      calc(var(--lx, 0) * 0.9px) calc(var(--ly, 0) * 0.9px) 0
+        var(--deboss-light)
+    );
+}

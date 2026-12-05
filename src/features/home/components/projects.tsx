@@ -19,6 +19,7 @@ import { gsap, ScrollTrigger, SplitText, useGSAP } from "../lib/gsap";
 import { scroller, scrollToId } from "../lib/lenis";
 import { moveOrb } from "../lib/orb";
 import { InkLink } from "./ink-link";
+import { Misregister } from "./misregister";
 import { ProjectVisual } from "./project-visual";
 import { RollText } from "./roll-text";
 
@@ -164,7 +165,7 @@ export function Projects() {
                 )}
               >
                 <span>
-                  {p.title}
+                  <Misregister text={p.title} />
                   <br />
                   <span className="text-ink-soft">{p.caption}</span>
                 </span>
