@@ -45,8 +45,8 @@ export function GithubStrip({ commit }: { commit: LatestCommit | null }) {
         className="group mx-auto flex max-w-[1440px] items-center gap-3 border-y border-ink py-2 text-xs uppercase md:gap-4 md:text-sm"
       >
         <span className="relative flex size-2 shrink-0">
-          <span className="absolute inline-flex size-full animate-ping rounded-full bg-ink opacity-50 motion-reduce:animate-none" />
-          <span className="relative inline-flex size-2 rounded-full bg-ink" />
+          <span className="absolute inline-flex size-full animate-ping rounded-full bg-spot opacity-50 motion-reduce:animate-none" />
+          <span className="relative inline-flex size-2 rounded-full bg-spot" />
         </span>
         <span className="shrink-0">Latest commit</span>
         <span className="shrink-0 text-ink-soft tabular-nums">

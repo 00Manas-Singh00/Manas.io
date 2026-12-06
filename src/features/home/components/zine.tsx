@@ -612,8 +612,9 @@ function buildFaces(
           <div>
             <p className="text-xs uppercase">Colophon</p>
             <p className="mt-2 max-w-[34ch] text-sm leading-relaxed text-ink-soft">
-              Set in Barlow, printed in one ink on screen. Pages turn on a
-              single custom property. No paper was harmed.
+              Set in Barlow, printed in one ink and a spot of vermilion on
+              screen. Pages turn on a single custom property. No paper was
+              harmed.
             </p>
           </div>
           <InkLink href={`/projects/${next.id}`} className="group block">
