@@ -176,7 +176,8 @@ export function Contact() {
           data-proof="Contact · same printed heading; the orb punches through the type"
           className="contact-head max-w-[14ch] text-[clamp(2.4rem,10vw,7rem)] leading-[0.9] font-light uppercase"
         >
-          Let&apos;s make something unreasonable.
+          Let&apos;s make something unreasonable
+          <span className="spot-mark">.</span>
         </h2>
         <p className="mt-6 max-w-[46ch] text-lg leading-relaxed md:text-xl">
           Send the idea, the bug, or the impossible thing. I reply fast.

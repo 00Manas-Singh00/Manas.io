@@ -30,10 +30,11 @@ export function PrintHead() {
     let dots: Dot[] = [];
     let last: { x: number; y: number } | null = null;
     let raf = 0;
-    let ink = "#1d3bd1";
+    // The trail is the pointer's "you are here", so it prints in the spot ink.
+    let ink = "#e8461e";
 
     const readInk = () => {
-      ink = getComputedStyle(canvas).getPropertyValue("--ink").trim() || ink;
+      ink = getComputedStyle(canvas).getPropertyValue("--spot").trim() || ink;
     };
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);

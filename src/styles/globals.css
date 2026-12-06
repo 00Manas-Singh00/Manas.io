@@ -930,3 +930,24 @@ html.foil:not(.riso) [data-deboss] {
         var(--deboss-light)
     );
 }
+
+/*
+  The spot ink's anchors: full stops on the big headlines, and About's wet ink. They
+  paint through ink.ts like the rest of the type (--ink-base), outlined in the spot too
+  on printed headings, and fall back to a plain colour where ink.ts isn't running.
+*/
+.spot-mark {
+  color: var(--spot);
+}
+.spot-mark.ink-leaf,
+[data-print] .spot-mark.ink-leaf {
+  --ink-base: linear-gradient(var(--spot), var(--spot));
+  -webkit-text-stroke-color: var(--spot);
+}
+/* About: a word is wet (spot) while it inks in, then dries to the ink (about.tsx). */
+.about-copy .ink-leaf {
+  --ink-base: linear-gradient(
+    color-mix(in oklab, var(--spot) calc(var(--wet, 0) * 100%), var(--ink)),
+    color-mix(in oklab, var(--spot) calc(var(--wet, 0) * 100%), var(--ink))
+  );
+}
