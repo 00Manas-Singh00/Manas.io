@@ -6,7 +6,11 @@ import { EDUCATION, SUMMARY } from "../data";
 import { gsap, ScrollTrigger, SplitText, useGSAP } from "../lib/gsap";
 import { moveOrb } from "../lib/orb";
 
-/** The summary reads in under a lamp: each word fills from faint to full ink as you scroll. */
+/**
+ * The summary reads in under a lamp: each word fills from faint to full ink as you scroll,
+ * and is wet (the spot ink, --wet) while it fills, so a small band of vermilion travels
+ * through the paragraph at your reading position and dries to blue behind it.
+ */
 export function About() {
   const root = useRef<HTMLElement>(null);
 
@@ -23,21 +27,18 @@ export function About() {
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
       const split = SplitText.create(".about-copy", { type: "words" });
-      gsap.fromTo(
-        split.words,
-        { opacity: 0.14 },
-        {
-          opacity: 1,
-          ease: "none",
-          stagger: 0.1,
-          scrollTrigger: {
-            trigger: ".about-copy",
-            start: "top 80%",
-            end: "bottom 45%",
-            scrub: true,
-          },
+      gsap.set(split.words, { opacity: 0.14, "--wet": 0 });
+      gsap.to(split.words, {
+        keyframes: { opacity: [0.14, 0.75, 1], "--wet": [0, 1, 0] },
+        ease: "none",
+        stagger: 0.1,
+        scrollTrigger: {
+          trigger: ".about-copy",
+          start: "top 80%",
+          end: "bottom 45%",
+          scrub: true,
         },
-      );
+      });
       gsap.from(".about-meta", {
         y: 24,
         opacity: 0,

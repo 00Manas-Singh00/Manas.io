@@ -341,6 +341,7 @@
   --color-paper: var(--paper);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
+  --color-spot: var(--spot);
   --font-display: var(--font-barlow);
 }
 
@@ -351,12 +352,20 @@
   --orb: #1d3bd1;
   --orb-core: #1530c4;
   --ink-soft: color-mix(in oklab, var(--ink) 80%, var(--paper));
+  /*
+    The spot: a second ink, vermilion, used sparingly and for one job only, "live / now
+    / you are here": the latest-commit dot, the print counter, the registration mark,
+    selection, focus rings and the drift plate. Never body text, headings or fills.
+    3.4:1 on paper, so marks and large type only.
+  */
+  --spot: #e8461e;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .dark {
   --paper: #0c0e16;
   --ink: #8b9dff;
+  --spot: #ff6a3d;
   --orb: #4a5ef0;
   --orb-core: #1c2fc9;
 }
@@ -374,7 +383,7 @@
 }
 
 .home :focus-visible {
-  outline: 1px solid var(--ink);
+  outline: 1.5px solid var(--spot);
   outline-offset: 4px;
 }
 
@@ -451,6 +460,8 @@ html.riso,
 html.riso.dark {
   --paper: #f1ece0;
   --ink: #0078bf;
+  /* Riso is its own two-ink job: the pink plate stands in for the spot. */
+  --spot: #ff48b0;
   --orb: #ff48b0;
   --orb-core: #ff2a9d;
 }
@@ -483,12 +494,12 @@ html.riso .hero-portrait-inner img {
   -webkit-text-stroke: 1px var(--ink);
 }
 
-/* Selecting text: an ink highlight, with the pink plate printed a hair out of register. */
+/* Selecting text: a spot-ink highlight, with the spot plate printed a hair out of register. */
 .home ::selection {
-  background: color-mix(in oklab, var(--ink) 16%, transparent);
+  background: color-mix(in oklab, var(--spot) 20%, transparent);
   color: var(--ink);
   -webkit-text-fill-color: var(--ink);
-  text-shadow: 0.06em -0.04em 0 color-mix(in oklab, #ff48b0 75%, transparent);
+  text-shadow: 0.06em -0.04em 0 color-mix(in oklab, var(--spot) 75%, transparent);
 }
 
 /* Numbering-machine wheels (figures.tsx): a reel of 30 digits slides past a window. */
@@ -814,7 +825,7 @@ html.lenis, html.lenis body { height: auto; }
 }
 
 /*
-  Registration drift (components/misregister.tsx): a second plate in riso pink sits
+  Registration drift (components/misregister.tsx): a second plate in the spot ink sits
   exactly under the ink and slips out of register on hover, with a little overshoot.
 */
 .reg {
@@ -828,8 +839,8 @@ html.lenis, html.lenis body { height: auto; }
   position: absolute;
   inset: 0;
   z-index: -1;
-  color: #ff48b0;
-  -webkit-text-fill-color: #ff48b0;
+  color: var(--spot);
+  -webkit-text-fill-color: var(--spot);
   white-space: inherit;
   pointer-events: none;
   opacity: 0;
@@ -918,4 +929,25 @@ html.foil:not(.riso) [data-deboss] {
       calc(var(--lx, 0) * 0.9px) calc(var(--ly, 0) * 0.9px) 0
         var(--deboss-light)
     );
+}
+
+/*
+  The spot ink's anchors: full stops on the big headlines, and About's wet ink. They
+  paint through ink.ts like the rest of the type (--ink-base), outlined in the spot too
+  on printed headings, and fall back to a plain colour where ink.ts isn't running.
+*/
+.spot-mark {
+  color: var(--spot);
+}
+.spot-mark.ink-leaf,
+[data-print] .spot-mark.ink-leaf {
+  --ink-base: linear-gradient(var(--spot), var(--spot));
+  -webkit-text-stroke-color: var(--spot);
+}
+/* About: a word is wet (spot) while it inks in, then dries to the ink (about.tsx). */
+.about-copy .ink-leaf {
+  --ink-base: linear-gradient(
+    color-mix(in oklab, var(--spot) calc(var(--wet, 0) * 100%), var(--ink)),
+    color-mix(in oklab, var(--spot) calc(var(--wet, 0) * 100%), var(--ink))
+  );
 }

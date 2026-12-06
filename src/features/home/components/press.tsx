@@ -54,7 +54,7 @@ export function Press({
           <AnimatePresence initial={false}>
             <motion.span
               key={index}
-              className="absolute inset-0"
+              className="absolute inset-0 text-spot"
               initial={{ y: "110%" }}
               animate={{ y: "0%" }}
               exit={{ y: "-110%" }}
@@ -70,7 +70,7 @@ export function Press({
       {/* Registration mark: a crosshair in a circle, as on a press sheet. */}
       <div
         ref={mark}
-        className="absolute top-0 right-3 size-5 will-change-transform"
+        className="absolute top-0 right-3 size-5 text-spot will-change-transform"
       >
         <svg viewBox="0 0 20 20" className="size-full" fill="none">
           <circle

@@ -105,6 +105,11 @@ export function CompactBar({
               exit={{ y: "-110%" }}
               transition={{ duration: reduce ? 0 : 0.6, ease: EASE }}
             >
+              {/* You are here: the current section, marked in the spot ink. */}
+              <span
+                aria-hidden
+                className="mr-3 inline-block size-[0.3em] -translate-y-[0.12em] rounded-full bg-spot align-middle"
+              />
               {label}
             </motion.span>
           </AnimatePresence>

@@ -7,6 +7,7 @@ import { WORK } from "../data";
 import { ScrollTrigger, useGSAP } from "../lib/gsap";
 import { moveOrb } from "../lib/orb";
 import { Figures } from "./figures";
+import { SpotDot } from "./misregister";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -77,7 +78,7 @@ export function Work() {
                 <motion.p {...rise(0.08)} className="mt-3 text-sm uppercase">
                   {role.role}
                   <br />
-                  {role.period}, {role.place}
+                  <Period period={role.period} />, {role.place}
                 </motion.p>
               </div>
             </div>
@@ -137,5 +138,20 @@ export function Work() {
         ))}
       </div>
     </section>
+  );
+}
+
+/** "Jun 2026 - Present": an ongoing role gets the spot dot before "Present". */
+function Period({ period }: { period: string }) {
+  const m = period.match(/^(.*?)\s*Present$/);
+  if (!m) return <>{period}</>;
+  return (
+    <>
+      {m[1]}{" "}
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+        <SpotDot />
+        Present
+      </span>
+    </>
   );
 }

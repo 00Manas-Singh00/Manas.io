@@ -203,8 +203,8 @@ export function ProofMode() {
 
       {/* Slug line: the job, like the edge of a press proof. */}
       <p className="absolute bottom-3 left-12 hidden text-[10px] tracking-widest uppercase md:block">
-        Proof · manas-io · one ink #1d3bd1 on #f3efe6 · Barlow 300 / 400 / 500 ·
-        12 col, 24px gutter, 24px baseline
+        Proof · manas-io · one ink #1d3bd1 + spot #e8461e on #f3efe6 · Barlow
+        300 / 400 / 500 · 12 col, 24px gutter, 24px baseline
       </p>
 
       {/* Notes pinned to what's on screen. */}

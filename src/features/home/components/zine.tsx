@@ -10,7 +10,7 @@ import type { CaseStudy, Project } from "../data";
 import { PageFold } from "../lib/page-fold";
 import { play } from "../lib/sound";
 import { InkLink } from "./ink-link";
-import { Misregister } from "./misregister";
+import { Misregister, SpotDot } from "./misregister";
 import { ProjectVisual } from "./project-visual";
 
 /**
@@ -323,7 +323,11 @@ export function Zine({
           <ArrowLeft className="size-4" strokeWidth={1.5} />
           Back
         </button>
-        <span aria-live="polite" className="tabular-nums">
+        <span
+          aria-live="polite"
+          className="inline-flex items-center gap-2 tabular-nums"
+        >
+          <SpotDot />
           {pages}
           <span className="text-ink-soft"> / {faces.length - 2} pp.</span>
         </span>
@@ -612,8 +616,9 @@ function buildFaces(
           <div>
             <p className="text-xs uppercase">Colophon</p>
             <p className="mt-2 max-w-[34ch] text-sm leading-relaxed text-ink-soft">
-              Set in Barlow, printed in one ink on screen. Pages turn on a
-              single custom property. No paper was harmed.
+              Set in Barlow, printed in one ink and a spot of vermilion on
+              screen. Pages turn on a single custom property. No paper was
+              harmed.
             </p>
           </div>
           <InkLink href={`/projects/${next.id}`} className="group block">

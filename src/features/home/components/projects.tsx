@@ -19,7 +19,7 @@ import { gsap, ScrollTrigger, SplitText, useGSAP } from "../lib/gsap";
 import { scroller, scrollToId } from "../lib/lenis";
 import { moveOrb } from "../lib/orb";
 import { InkLink } from "./ink-link";
-import { Misregister } from "./misregister";
+import { Misregister, SpotDot } from "./misregister";
 import { ProjectVisual } from "./project-visual";
 import { RollText } from "./roll-text";
 
@@ -166,6 +166,12 @@ export function Projects() {
               >
                 <span>
                   <Misregister text={p.title} />
+                  {p.building && (
+                    <span className="ml-2 inline-flex items-center gap-1.5 align-baseline">
+                      <SpotDot />
+                      Building now
+                    </span>
+                  )}
                   <br />
                   <span className="text-ink-soft">{p.caption}</span>
                 </span>
@@ -291,7 +297,8 @@ function ProjectSheet({
               exit={{ opacity: 0, y: 12, transition: { duration: 0.25 } }}
             >
               <div className="flex items-center justify-between border-b border-ink pb-2 text-sm uppercase">
-                <span>
+                <span className="inline-flex items-center gap-2">
+                  {project.building && <SpotDot />}
                   {project.status}, {project.year}
                 </span>
                 <button
