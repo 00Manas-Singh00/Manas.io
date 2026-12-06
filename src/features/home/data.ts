@@ -122,6 +122,8 @@ export type Project = {
   href?: string;
   /** Which live halftone plate represents the project (see project-visual.tsx). */
   visual: "margin" | "graph" | "tide" | "voice";
+  /** What I'm building right now: marked "Building now" with the spot dot. */
+  building?: boolean;
 };
 
 export const PROJECTS: Project[] = [
@@ -138,6 +140,7 @@ export const PROJECTS: Project[] = [
       "16 levels, 105 level tests, security-reviewed.",
     ],
     visual: "margin",
+    building: true,
   },
   {
     id: "curiosity-engine",
