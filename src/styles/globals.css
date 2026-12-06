@@ -694,19 +694,40 @@ html.lenis, html.lenis body { height: auto; }
      that ignore z-index in 3D (Safari, Firefox). Translated before the turn, it stays
      toward the viewer on both sides of the spine. */
   transform: translateZ(calc(var(--z, 0) * 0.5px)) rotateY(calc(var(--a) * -180deg));
-  transition: --a 0.9s cubic-bezier(0.45, 0.05, 0.2, 1);
   cursor: grab;
 }
 .zine-leaf:active {
   cursor: grabbing;
 }
-.zine-leaf.peek {
-  animation: zine-peek 1.2s cubic-bezier(0.45, 0.05, 0.2, 1);
+/*
+  A page being turned (lib/page-fold.ts): drawn flat, above the stack, as the part still
+  lying down, the part folded over (mirrored across the crease) and their shadows.
+*/
+.zine-fold {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  /* Above every leaf in real depth too, for Safari (see .zine-leaf). */
+  transform: translateZ(14px);
+  --a: 0;
 }
-@keyframes zine-peek {
-  50% {
-    --a: 0.09;
-  }
+.zine-fold-sheet,
+.zine-fold-shade {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.zine-fold-flapwrap {
+  position: absolute;
+  inset: 0;
+}
+/* Copies of page sides: always shown, never rotated (outranks .zine-face.front/.back). */
+.zine-fold .zine-fold-sheet > .zine-face {
+  opacity: 1;
+  transform: none;
+  box-shadow: none;
 }
 .zine-face {
   position: absolute;

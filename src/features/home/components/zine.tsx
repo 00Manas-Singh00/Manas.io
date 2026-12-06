@@ -2,10 +2,12 @@
 
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { cn } from "@/lib/utils";
 
 import type { CaseStudy, Project } from "../data";
+import { PageFold } from "../lib/page-fold";
 import { play } from "../lib/sound";
 import { InkLink } from "./ink-link";
 import { Misregister } from "./misregister";
@@ -15,16 +17,15 @@ import { ProjectVisual } from "./project-visual";
  * The case study as a folded zine, for desktops with a fine pointer (CSS decides; see
  * .cs-zine in globals.css). Phones, tablets and reduced motion keep the long page.
  *
- * The book is a stack of leaves hinged on the spine. Each leaf has a front (a right-hand
- * page) and a back (a left-hand page) and turns with one registered custom property,
- * --a (0 = lying on the right, 1 = turned onto the left), so CSS can transition it and
- * the page shading can follow it. The cover folds back to open it, pages turn by click,
- * drag or arrow keys, and the last spread has a flap that folds out into a wide plate.
+ * The book is a stack of leaves on the spine. Each leaf has a front (a right-hand page)
+ * and a back (a left-hand page); --a places it (0 = lying on the right, 1 = turned onto
+ * the left). Turning is paper physics (lib/page-fold.ts): grab a page and its corner
+ * follows you, creasing along a real fold line, and lets go with a swing and a settle.
+ * Clicks, the buttons and the arrow keys run the same fold on their own. The last
+ * spread has a flap that folds out into a wide plate.
  */
 
 type Face = { key: string; node: React.ReactNode };
-
-const TURN_MS = 900;
 
 export function Zine({
   project,
@@ -45,27 +46,81 @@ export function Zine({
   const figSpread = leaves - 1; // turned === leaves - 1 shows the fold-out spread
 
   const [turned, setTurned] = useState(0);
-  const [moving, setMoving] = useState<number | null>(null);
+  // While a page is being folded: which leaf, and where the book is headed.
+  const [folding, setFolding] = useState<{ leaf: number; to: number } | null>(
+    null,
+  );
   const [unfolded, setUnfolded] = useState(false);
   const [scale, setScale] = useState(1);
-  const [peek, setPeek] = useState(false);
   const book = useRef<HTMLDivElement>(null);
   const leafEls = useRef<(HTMLDivElement | null)[]>([]);
-  const movingTimer = useRef<number | undefined>(undefined);
+  const fold = useRef<PageFold | null>(null);
+  const turnedRef = useRef(turned);
+  turnedRef.current = turned;
+
+  /**
+   * Start folding a page: forward turns the top right-hand page, back turns the top
+   * left-hand one. The leaf itself is hidden while a PageFold draws it creasing over.
+   */
+  const startFold = useCallback(
+    (dir: 1 | -1, corner: "top" | "bottom") => {
+      const at = turnedRef.current;
+      const leaf = dir === 1 ? at : at - 1;
+      const el = leafEls.current[leaf];
+      const host = book.current;
+      if (fold.current || !el || !host || leaf < 0 || leaf >= leaves)
+        return null;
+      const front = el.querySelector<HTMLElement>(".zine-face.front")!;
+      const back = el.querySelector<HTMLElement>(".zine-face.back")!;
+      setUnfolded(false);
+      const f = new PageFold({
+        host,
+        visible: dir === 1 ? front : back,
+        reverse: dir === 1 ? back : front,
+        side: dir === 1 ? "right" : "left",
+        W: el.offsetWidth,
+        H: el.offsetHeight,
+        corner,
+        onDone: (over) => {
+          // Swap the drawing for the real stack in the same frame.
+          flushSync(() => {
+            if (over) setTurned(at + dir);
+            setFolding(null);
+          });
+          el.style.visibility = "";
+          f.destroy();
+          fold.current = null;
+        },
+      });
+      el.style.visibility = "hidden";
+      fold.current = f;
+      setFolding({ leaf, to: at });
+      return f;
+    },
+    [leaves],
+  );
 
   const go = useCallback(
-    (target: number) => {
-      const t = Math.max(0, Math.min(leaves, target));
+    (to: (now: number) => number) => {
+      // A turn under way finishes at once, so quick presses are never lost.
+      if (fold.current?.dragging) return;
+      fold.current?.finishNow();
+      const turned = turnedRef.current;
+      const t = Math.max(0, Math.min(leaves, to(turned)));
       if (t === turned) return;
-      setUnfolded(false);
-      // The leaf that moves sits above both stacks while it turns.
-      setMoving(t > turned ? turned : t);
-      window.clearTimeout(movingTimer.current);
-      movingTimer.current = window.setTimeout(() => setMoving(null), TURN_MS);
-      setTurned(t);
+      // One page: fold it over. Home and End jump straight there.
+      if (Math.abs(t - turned) > 1) {
+        setUnfolded(false);
+        return setTurned(t);
+      }
+      const dir = t > turned ? 1 : -1;
+      const f = startFold(dir, "bottom");
+      if (!f) return;
+      setFolding({ leaf: dir === 1 ? turned : turned - 1, to: t });
       play("turn");
+      f.auto();
     },
-    [leaves, turned],
+    [leaves, startFold],
   );
 
   // Arrow keys turn pages; Home and End close the book at either cover.
@@ -74,26 +129,24 @@ export function Zine({
       const t = e.target as HTMLElement | null;
       if (t?.closest("input, textarea, [contenteditable]")) return;
       if (!book.current || book.current.offsetParent === null) return; // hidden
-      if (e.key === "ArrowRight") go(turned + 1);
-      else if (e.key === "ArrowLeft") go(turned - 1);
-      else if (e.key === "Home") go(0);
-      else if (e.key === "End") go(leaves);
+      if (e.key === "ArrowRight") go((n) => n + 1);
+      else if (e.key === "ArrowLeft") go((n) => n - 1);
+      else if (e.key === "Home") go(() => 0);
+      else if (e.key === "End") go(() => leaves);
       else return;
       e.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, turned, leaves]);
+  }, [go, leaves]);
 
   // Lift the cover's corner once, so it reads as something that opens.
   useEffect(() => {
-    const t = window.setTimeout(() => setPeek(true), 1100);
-    const u = window.setTimeout(() => setPeek(false), 2300);
-    return () => {
-      window.clearTimeout(t);
-      window.clearTimeout(u);
-    };
-  }, []);
+    const t = window.setTimeout(() => {
+      if (turnedRef.current === 0) startFold(1, "bottom")?.peek();
+    }, 1100);
+    return () => window.clearTimeout(t);
+  }, [startFold]);
 
   // Unfolded, the book is three pages wide: scale it to fit the window.
   useEffect(() => {
@@ -107,18 +160,21 @@ export function Zine({
     return () => window.removeEventListener("resize", fit);
   }, [unfolded]);
 
-  // Drag a page to turn it. A tap without movement turns it too.
-  const drag = useRef<{
-    leaf: number;
+  useEffect(() => () => fold.current?.destroy(), []);
+
+  // Grab a page anywhere and pull: the nearer corner (top or bottom) follows you.
+  // A tap without movement turns the page on its own.
+  const press = useRef<{
     dir: 1 | -1;
     x: number;
-    p: number;
-    moved: boolean;
-    pw: number;
+    y: number;
+    corner: "top" | "bottom";
+    f: PageFold | null;
   } | null>(null);
 
   const onPointerDown = (e: React.PointerEvent) => {
-    if (e.button !== 0 || moving !== null) return;
+    if (e.button !== 0 || fold.current?.dragging) return;
+    fold.current?.finishNow();
     const target = e.target as HTMLElement;
     if (target.closest("a, button, [data-no-turn]")) return;
     // Which page is from which side of the spine the press lands on, not from the
@@ -127,51 +183,40 @@ export function Zine({
     if (!r || e.clientX < r.left || e.clientX > r.right) return;
     if (e.clientY < r.top || e.clientY > r.bottom) return;
     const dir: 1 | -1 = e.clientX >= r.left + r.width / 2 ? 1 : -1;
-    const leaf = dir === 1 ? turned : turned - 1;
+    const now = turnedRef.current;
+    const leaf = dir === 1 ? now : now - 1;
     if (leaf < 0 || leaf >= leaves) return;
-    const pw = leafEls.current[leaf]?.offsetWidth ?? 500;
-    drag.current = { leaf, dir, x: e.clientX, p: 0, moved: false, pw };
+    const corner = e.clientY < r.top + r.height / 2 ? "top" : "bottom";
+    press.current = { dir, x: e.clientX, y: e.clientY, corner, f: null };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
-    const d = drag.current;
-    if (!d) return;
-    const dx = e.clientX - d.x;
-    if (Math.abs(dx) > 6) d.moved = true;
-    if (!d.moved) return;
-    d.p = Math.max(0, Math.min(1, (-dx * d.dir) / (d.pw * 1.3)));
-    const el = leafEls.current[d.leaf];
-    if (!el) return;
-    if (d.leaf === turned && d.dir === 1) setUnfolded(false);
-    el.style.transition = "none";
-    el.style.zIndex = String(leaves + 2);
-    el.style.setProperty("--z", String(leaves + 2));
-    el.style.setProperty("--a", String(d.dir === 1 ? d.p : 1 - d.p));
+    const p = press.current;
+    if (!p) return;
+    if (!p.f) {
+      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < 5) return;
+      p.f = startFold(p.dir, p.corner);
+      if (!p.f) return (press.current = null);
+      p.f.grab(p.x, p.y);
+    }
+    p.f.move(e.clientX, e.clientY);
   };
 
   const onPointerUp = () => {
-    const d = drag.current;
-    drag.current = null;
-    if (!d) return;
-    const commit = !d.moved || d.p > 0.3;
-    const final = commit ? turned + d.dir : turned;
-    const el = leafEls.current[d.leaf];
-    if (el) {
-      // Write the resting value straight away with the transition back on, so the
-      // leaf glides on from wherever the drag left it, either way.
-      el.style.transition = "";
-      el.style.setProperty("--a", d.leaf < final ? "1" : "0");
+    const p = press.current;
+    press.current = null;
+    if (!p) return;
+    if (!p.f) return go((n) => n + p.dir);
+    if (p.f.release()) {
+      play("turn");
+      setFolding((f) => f && { ...f, to: turnedRef.current + p.dir });
     }
-    if (commit) return go(final);
-    // Dropped back: keep it above both stacks while it settles.
-    setMoving(d.leaf);
-    window.clearTimeout(movingTimer.current);
-    movingTimer.current = window.setTimeout(() => setMoving(null), TURN_MS);
   };
 
-  const shift =
-    turned === 0 ? -0.5 : turned === leaves ? 0.5 : unfolded ? -0.5 : 0;
+  // The book recentres for the covers; during a turn it moves with the page.
+  const at = folding?.to ?? turned;
+  const shift = at === 0 ? -0.5 : at === leaves ? 0.5 : unfolded ? -0.5 : 0;
   const first = turned === 0;
   const last = turned === leaves;
   const pages =
@@ -204,7 +249,7 @@ export function Zine({
             const isTurned = i < turned;
             // Stacking order. z-index for Chrome; --z (a real depth, see .zine-leaf)
             // for Safari and Firefox, which ignore z-index inside a 3D scene.
-            const z = moving === i ? leaves + 1 : isTurned ? i + 1 : leaves - i;
+            const z = isTurned ? i + 1 : leaves - i;
             const front = faces[i * 2];
             const back = faces[i * 2 + 1];
             const showsFront = i === turned;
@@ -215,10 +260,7 @@ export function Zine({
                 ref={(el) => {
                   leafEls.current[i] = el;
                 }}
-                className={cn(
-                  "zine-leaf",
-                  i === 0 && peek && !turned && "peek",
-                )}
+                className="zine-leaf"
                 style={
                   {
                     "--a": isTurned ? 1 : 0,
@@ -258,7 +300,7 @@ export function Zine({
 
           <Flap
             project={project}
-            visible={turned === figSpread && moving === null}
+            visible={turned === figSpread && !folding}
             unfolded={unfolded}
             onToggle={() => {
               setUnfolded((u) => !u);
@@ -274,7 +316,7 @@ export function Zine({
       >
         <button
           type="button"
-          onClick={() => go(turned - 1)}
+          onClick={() => go((n) => n - 1)}
           disabled={first}
           className="flex cursor-pointer items-center gap-2 disabled:cursor-default disabled:opacity-30"
         >
@@ -290,7 +332,7 @@ export function Zine({
         </span>
         <button
           type="button"
-          onClick={() => go(turned + 1)}
+          onClick={() => go((n) => n + 1)}
           disabled={last}
           className="flex cursor-pointer items-center gap-2 disabled:cursor-default disabled:opacity-30"
         >
